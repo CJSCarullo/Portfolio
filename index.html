@@ -831,7 +831,7 @@
             };
           }
         }
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
       }
 
       function extractScriptUrl(input) {
@@ -964,7 +964,7 @@
           document.getElementById('cfm-cancel').onclick = () => closeWith(false);
           document.getElementById('cfm-cancel-x').onclick = () => closeWith(false);
           document.getElementById('cfm-ok').onclick = () => closeWith(true);
-          lucide.createIcons();
+          if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
         });
       }
 
@@ -991,7 +991,7 @@
           };
           document.getElementById('ntc-close-x').onclick = close;
           document.getElementById('ntc-ok').onclick = close;
-          lucide.createIcons();
+          if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
         });
       }
 
@@ -1252,6 +1252,8 @@
         const hasActivePage = Boolean(activePageTab);
         const isEmp = role === 'employee';
 
+        const root = document.getElementById('site-root');
+        if (!root) return;
         const activeRecipientEmail = resolveRecipientEmail(state.profile.email);
         const fbHref = getFacebookUrl(state.profile);
         const isLight = themeMode === 'light';
@@ -2634,7 +2636,7 @@
             renderSite();
           };
         }
-        lucide.createIcons();
+        if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
       }
 
       function renderModals() {
@@ -2669,7 +2671,7 @@
             selectedProjectId = null;
             renderModals();
           };
-          lucide.createIcons();
+          if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
           return;
         }
 
@@ -2850,7 +2852,7 @@
               renderModals();
             }
           };
-          lucide.createIcons();
+          if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
           return;
         }
 
@@ -3260,7 +3262,7 @@
               };
             });
           }
-          lucide.createIcons();
+          if (typeof lucide !== 'undefined' && lucide && lucide.createIcons) lucide.createIcons();
         }
       }
 
