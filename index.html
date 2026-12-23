@@ -1202,6 +1202,7 @@
         const s = String(url ?? '').trim();
         if (!s) return '#';
         if (s.startsWith('#') || (s.startsWith('/') && !s.startsWith('//'))) return s;
+        if (allowImgData && s === CANVA_PLACEHOLDER_SRC) return s;
         if (allowImgData && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(s)) return s;
         try {
           const u = new URL(s);
@@ -1625,7 +1626,7 @@
           '<div><p class="mb-2 text-xs font-semibold text-slate-700 dark:text-zinc-200">Frames (13 shapes)</p><div class="grid grid-cols-4 gap-1.5 sm:grid-cols-5 lg:grid-cols-4">' + shapeThumbs + '</div></div>' +
           '<div class="grid grid-cols-2 gap-3">' +
           '<div><p class="mb-1 text-xs font-semibold text-slate-700 dark:text-zinc-200">Border size</p><select id="ce-border-sel" class="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-900 dark:text-white">' +
-          ['none','small','medium','large'].map((v) => '<option value="' + v + '" ' + (normBorder(bVal) === v || (v === 'none' && (!bVal || bVal === 'none')) ? 'selected' : '') + '>' + v.charAt(0).toUpperCase() + v.slice(1) + '</option>').join('') +
+          ['none','small','medium','large'].map((v) => { const curB = (!bVal || bVal === 'none') ? 'none' : normBorder(bVal); return '<option value="' + v + '" ' + (curB === v ? 'selected' : '') + '>' + v.charAt(0).toUpperCase() + v.slice(1) + '</option>'; }).join('') +
           '</select></div>' +
           '<div><p class="mb-1 text-xs font-semibold text-slate-700 dark:text-zinc-200">Fit</p><select id="ce-fit-sel" class="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-900 dark:text-white">' +
           '<option value="cover" ' + (fit === 'cover' ? 'selected' : '') + '>Cover</option><option value="contain" ' + (fit === 'contain' ? 'selected' : '') + '>Contain</option></select></div>' +
@@ -1772,52 +1773,78 @@
           '<div id="bgr-stage" class="flex max-h-[55vh] w-full items-center justify-center overflow-auto rounded-xl border border-white/10 p-3" style="background:repeating-conic-gradient(#3f3f46 0% 25%,#27272a 0% 50%) 50%/16px 16px;"></div>' +
           '<div class="flex w-full flex-wrap items-center justify-between gap-3">' +
           '<label class="flex items-center gap-2 text-xs">Tolerance: <span id="bgr-tol-lbl" class="font-mono">' + tol + '</span><input id="bgr-tol" type="range" min="5" max="90" value="' + tol + '" class="accent-violet-400" /></label>' +
-          '<div class="flex gap-2"><button type="button" id="bgr-reset" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Reset</button>' +
-          '<button type="button" id="bgr-apply" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-fg)]">Apply Cutout PNG</button></div></div>' +
-          '<p class="text-[11px] text-zinc-400">Auto-removes edge background. Click any remaining color area to erase it.</p></div></div></div>';
+          '<div class="flex flex-wrap gap-2"><button type="button" id="bgr-reset" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Reset</button>' +
+          '<button type="button" id="bgr-download" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Download PNG</button>' +
+          (onApply ? '<button type="button" id="bgr-apply" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-fg)]">Apply Cutout PNG</button>' : '') +
+          '</div></div>' +
+          '<p id="bgr-hint" class="text-[11px] text-zinc-400">Auto-removes edge background. Click any remaining color area to erase it.</p></div></div></div>';
 
         const stage = document.getElementById('bgr-stage');
         canvas.className = 'max-h-[48vh] max-w-full cursor-crosshair object-contain';
         if (stage) stage.appendChild(canvas);
+        img.onerror = () => {
+          const hint = document.getElementById('bgr-hint');
+          if (hint) hint.textContent = 'Could not edit this external image directly due to browser security. Upload a copy from your device instead.';
+        };
         img.onload = () => {
-          const scale = Math.min(1, 900 / Math.max(img.width, img.height));
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          origData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          floodRemoveCorners();
+          try {
+            const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            origData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            floodRemoveCorners();
+          } catch {
+            const hint = document.getElementById('bgr-hint');
+            if (hint) hint.textContent = 'Could not read pixels from this external image. Upload a copy from your device instead.';
+          }
         };
         img.src = src;
         canvas.onclick = (e) => {
-          if (!ctx) return;
-          const rect = canvas.getBoundingClientRect();
-          const sx = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width));
-          const sy = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height));
-          const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = id.data, w = canvas.width, h = canvas.height;
-          const si = (sy * w + sx) * 4;
-          const sr = d[si], sg = d[si+1], sb = d[si+2];
-          if (d[si+3] === 0) return;
-          const visited = new Uint8Array(w * h);
-          const stack = [[sx, sy]];
-          while (stack.length) {
-            const [x, y] = stack.pop();
-            if (x < 0 || y < 0 || x >= w || y >= h) continue;
-            const p = y * w + x;
-            if (visited[p]) continue;
-            const i = p * 4;
-            if (Math.hypot(d[i]-sr, d[i+1]-sg, d[i+2]-sb) <= tol * 2.2) {
-              visited[p] = 1; d[i+3] = 0;
-              stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+          if (!ctx || !origData) return;
+          try {
+            const rect = canvas.getBoundingClientRect();
+            const sx = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width));
+            const sy = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height));
+            const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = id.data, w = canvas.width, h = canvas.height;
+            const si = (sy * w + sx) * 4;
+            const sr = d[si], sg = d[si+1], sb = d[si+2];
+            if (d[si+3] === 0) return;
+            const visited = new Uint8Array(w * h);
+            const stack = [[sx, sy]];
+            while (stack.length) {
+              const [x, y] = stack.pop();
+              if (x < 0 || y < 0 || x >= w || y >= h) continue;
+              const p = y * w + x;
+              if (visited[p]) continue;
+              const i = p * 4;
+              if (Math.hypot(d[i]-sr, d[i+1]-sg, d[i+2]-sb) <= tol * 2.2) {
+                visited[p] = 1; d[i+3] = 0;
+                stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+              }
             }
-          }
-          ctx.putImageData(id, 0, 0);
+            ctx.putImageData(id, 0, 0);
+          } catch {}
         };
         const closeFn = () => { root.innerHTML = ''; };
         document.getElementById('bgr-close').onclick = closeFn;
         document.getElementById('bgr-reset').onclick = () => { if (origData && ctx) ctx.putImageData(origData, 0, 0); };
         document.getElementById('bgr-tol').oninput = (e) => { tol = Number(e.target.value); document.getElementById('bgr-tol-lbl').textContent = String(tol); floodRemoveCorners(); };
-        document.getElementById('bgr-apply').onclick = () => { const png = canvas.toDataURL('image/png'); closeFn(); onApply(png); };
+        const dlBtn = document.getElementById('bgr-download');
+        if (dlBtn) dlBtn.onclick = () => {
+          if (!origData) return;
+          try {
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = 'cutout.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+          } catch {}
+        };
+        const applyBtn = document.getElementById('bgr-apply');
+        if (applyBtn && onApply) applyBtn.onclick = () => { if (!origData) return; try { const png = canvas.toDataURL('image/png'); closeFn(); onApply(png); } catch {} };
       }
 
       function renderInnerBlocksHtml(blocks, isEmp, fallbackAlt) {
@@ -1986,10 +2013,6 @@
                   : ''}
               </nav>
               <div class="flex items-center gap-2.5">
-                <button id="nav-theme-toggle" type="button" aria-label="Switch to ${isLight ? 'dark' : 'light'} mode" class="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-slate-950 dark:border-white/15 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
-                  <i data-lucide="${isLight ? 'sun' : 'moon'}" class="h-3.5 w-3.5 ${isLight ? 'text-amber-500' : 'text-[var(--accent)]'}"></i>
-                  <span class="hidden sm:inline">${isLight ? 'Light' : 'Dark'}</span>
-                </button>
                 <button id="open-auth-btn" type="button" class="inline-flex min-h-[38px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                   isEmp ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:brightness-110' : 'border border-slate-200 bg-white text-slate-800 hover:border-[var(--accent)] hover:text-slate-950 dark:border-white/15 dark:bg-zinc-900/90 dark:text-zinc-100 dark:hover:text-white'
                 }">
@@ -2071,7 +2094,15 @@
                     </div>`
                   : ''}
                 ${isEmp
-                  ? `<div class="shrink-0 pt-4">
+                  ? `<div class="mt-3 shrink-0 space-y-1.5 border-t border-slate-200 pt-3 dark:border-white/10">
+                      <p class="px-2 text-[11px] font-semibold text-slate-500 dark:text-zinc-400">Design Tools</p>
+                      <label class="flex min-h-[36px] w-full cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:border-violet-500 hover:text-violet-700 transition-colors whitespace-nowrap shrink-0 dark:border-white/10 dark:bg-zinc-900/80 dark:text-zinc-200 dark:hover:border-violet-400 dark:hover:text-violet-300">
+                        <i data-lucide="scissors" class="h-3.5 w-3.5 shrink-0 text-violet-500"></i>
+                        <span>BG Remover</span>
+                        <input id="side-bg-remover-input" type="file" accept="image/*" class="sr-only" />
+                      </label>
+                    </div>
+                    <div class="shrink-0 pt-4">
                       <div class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-zinc-900/80">
                         <button id="side-theme-light" type="button" aria-pressed="${isLight ? 'true' : 'false'}" class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all ${isLight ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'}">
                           <i data-lucide="sun" class="h-3.5 w-3.5 text-amber-500"></i>
@@ -3068,21 +3099,16 @@
           </div>
         `;
 
-        const heroPortraitImg = document.getElementById('hero-portrait-img');
-        const heroMediaFrame = document.getElementById('hero-media-frame');
-        if (heroPortraitImg && heroMediaFrame) {
-          const applyPortraitFrame = () => {
-            if (heroPortraitImg.naturalHeight > heroPortraitImg.naturalWidth) {
-              heroPortraitImg.className = 'h-full w-full object-contain object-bottom pt-6 px-6';
-              heroMediaFrame.className = 'relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-100 via-white to-slate-200/80 shadow-sm backdrop-blur-md dark:border-white/15 dark:from-zinc-900 dark:via-zinc-900 dark:to-zinc-950 dark:shadow-none lg:h-full';
-            }
+        const sideBgRemoverInput = document.getElementById('side-bg-remover-input');
+        if (sideBgRemoverInput) {
+          sideBgRemoverInput.onchange = async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const dataUrl = await readFileAsDataUrl(file);
+            openFreeBgRemoverModal(dataUrl, null);
           };
-          if (heroPortraitImg.complete && heroPortraitImg.naturalWidth > 0) applyPortraitFrame();
-          else heroPortraitImg.onload = applyPortraitFrame;
         }
-
-        const navThemeToggle = document.getElementById('nav-theme-toggle');
-        if (navThemeToggle) navThemeToggle.onclick = () => setThemeMode(themeMode === 'dark' ? 'light' : 'dark');
         const sideThemeLight = document.getElementById('side-theme-light');
         if (sideThemeLight) sideThemeLight.onclick = () => setThemeMode('light');
         const sideThemeDark = document.getElementById('side-theme-dark');
@@ -3854,7 +3880,15 @@
               showAlign: true,
               onSave: async (nextFrame, nextSrc) => {
                 const prevTab = structuredClone(state.customTabs);
-                Object.assign(blk, nextFrame);
+                blk.customWidth = nextFrame.customWidth;
+                blk.customHeight = nextFrame.customHeight;
+                blk.rotation = nextFrame.rotation;
+                blk.opacity = nextFrame.opacity;
+                blk.objectFit = nextFrame.objectFit;
+                blk.align = nextFrame.align;
+                blk.frameShape = nextFrame.frameShape;
+                blk.borderSize = nextFrame.borderSize;
+                blk.borderColor = nextFrame.borderColor;
                 if (nextSrc) blk.imageUrl = nextSrc;
                 const saved = await saveState('Save Image Block Photo?', 'Save updated photo frame and styling to your Google Sheet?');
                 if (!saved) state.customTabs = prevTab;
@@ -4090,7 +4124,19 @@
               showAlign: true,
               onSave: async (nextFrame, nextSrc) => {
                 const prevGal = structuredClone(activeTargetTab.gallery);
-                activeTargetTab.gallery = activeTargetTab.gallery.map((g) => g.id === pic.id ? { ...g, url: nextSrc || g.url, ...nextFrame } : g);
+                activeTargetTab.gallery = activeTargetTab.gallery.map((g) => g.id === pic.id ? {
+                  ...g,
+                  url: nextSrc || g.url,
+                  customWidth: nextFrame.customWidth,
+                  customHeight: nextFrame.customHeight,
+                  rotation: nextFrame.rotation,
+                  opacity: nextFrame.opacity,
+                  objectFit: nextFrame.objectFit,
+                  align: nextFrame.align,
+                  frameShape: nextFrame.frameShape,
+                  borderSize: nextFrame.borderSize,
+                  borderColor: nextFrame.borderColor,
+                } : g);
                 const ok = await saveState('Save Gallery Photo?', 'Save updated gallery photo frame and styling to your Google Sheet?');
                 if (!ok) activeTargetTab.gallery = prevGal;
                 renderSite();
