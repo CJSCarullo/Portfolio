@@ -1325,7 +1325,7 @@
           </div>`;
         }
         if (p.imageSrc) {
-          return `<img src="${esc(safeUrl(p.imageSrc, true))}" alt="${esc(p.title)}" class="h-full w-full object-cover" />`;
+          return `<div class="flex h-full w-full items-center justify-center overflow-hidden p-1.5">${renderCanvaImgHtml(p.imageSrc, p.title, p.imageFrame, { defaultFit: 'cover', className: (p.imageFrame && (p.imageFrame.customWidth || p.imageFrame.customHeight)) ? 'max-h-full max-w-full' : 'h-full w-full' })}</div>`;
         }
         return `<div class="flex h-full w-full flex-col items-center justify-center p-6 text-center">
           <i data-lucide="folder-git-2" class="h-8 w-8 text-[var(--accent-ink)]"></i>
@@ -1463,6 +1463,363 @@
         return 'small';
       }
 
+      const CANVA_FRAME_PRESETS = [{"id":"frame-square","label":"Square","category":"basic","shape":"square","slideWidth":26,"slideHeight":46,"borderSize":"none","keywords":"square box basic photo frame"},{"id":"frame-square-bordered","label":"Bordered Frame","category":"bordered","shape":"square","slideWidth":26,"slideHeight":46,"borderSize":"large","borderColor":"#ffffff","keywords":"square border white matte photo frame"},{"id":"frame-landscape","label":"Wide Landscape","category":"basic","shape":"rect","slideWidth":38,"slideHeight":36,"borderSize":"none","keywords":"wide landscape horizontal rectangle photo frame banner"},{"id":"frame-rounded","label":"Rounded","category":"rounded","shape":"rounded","slideWidth":27,"slideHeight":46,"borderSize":"none","borderRadius":24,"keywords":"rounded soft corners card photo frame"},{"id":"frame-arch","label":"Arch","category":"rounded","shape":"arch","slideWidth":24,"slideHeight":48,"borderSize":"none","keywords":"arch dome window capsule portrait photo frame"},{"id":"frame-circle","label":"Circle","category":"shapes","shape":"circle","slideWidth":25,"slideHeight":44,"borderSize":"none","keywords":"circle round avatar badge photo frame"},{"id":"frame-circle-bordered","label":"Ring Circle","category":"bordered","shape":"circle","slideWidth":25,"slideHeight":44,"borderSize":"medium","borderColor":"#ffffff","keywords":"circle ring border avatar photo frame"},{"id":"frame-pill","label":"Pill","category":"rounded","shape":"pill","slideWidth":36,"slideHeight":30,"borderSize":"none","keywords":"pill stadium capsule horizontal photo frame"},{"id":"frame-polaroid","label":"Polaroid","category":"bordered","shape":"polaroid","slideWidth":25,"slideHeight":50,"borderSize":"small","borderColor":"#ffffff","keywords":"polaroid instant print matte white photo frame"},{"id":"frame-hexagon","label":"Hexagon","category":"shapes","shape":"hexagon","slideWidth":26,"slideHeight":46,"borderSize":"none","keywords":"hexagon polygon honeycomb photo frame"},{"id":"frame-diamond","label":"Diamond","category":"shapes","shape":"diamond","slideWidth":26,"slideHeight":46,"borderSize":"none","keywords":"diamond rhombus geometric photo frame"},{"id":"frame-triangle","label":"Triangle","category":"shapes","shape":"triangle","slideWidth":26,"slideHeight":46,"borderSize":"none","keywords":"triangle geometric pyramid photo frame"},{"id":"frame-heart","label":"Heart","category":"shapes","shape":"heart","slideWidth":26,"slideHeight":44,"borderSize":"none","keywords":"heart love shape photo frame"}];
+      const CANVA_PLACEHOLDER_SRC = "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20320%22%20preserveAspectRatio%3D%22xMidYMid%20slice%22%3E%0A%20%20%20%20%3Cdefs%3E%0A%20%20%20%20%20%20%3ClinearGradient%20id%3D%22sky%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23c4e6fa%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23eaf7ff%22%2F%3E%0A%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%3ClinearGradient%20id%3D%22hill1%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23b8e06c%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2390cb3f%22%2F%3E%0A%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%20%20%3ClinearGradient%20id%3D%22hill2%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2387c538%22%2F%3E%0A%20%20%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23609d19%22%2F%3E%0A%20%20%20%20%20%20%3C%2FlinearGradient%3E%0A%20%20%20%20%3C%2Fdefs%3E%0A%20%20%20%20%3Crect%20width%3D%22400%22%20height%3D%22320%22%20fill%3D%22url(%23sky)%22%2F%3E%0A%20%20%20%20%3Cg%20fill%3D%22%23ffffff%22%20opacity%3D%220.96%22%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22242%22%20cy%3D%22108%22%20r%3D%2224%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22272%22%20cy%3D%2296%22%20r%3D%2234%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22308%22%20cy%3D%22108%22%20r%3D%2226%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22240%22%20y%3D%22106%22%20width%3D%2270%22%20height%3D%2228%22%20rx%3D%2214%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22102%22%20cy%3D%22126%22%20r%3D%2218%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22128%22%20cy%3D%22118%22%20r%3D%2224%22%2F%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22152%22%20cy%3D%22128%22%20r%3D%2217%22%2F%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%22102%22%20y%3D%22124%22%20width%3D%2250%22%20height%3D%2222%22%20rx%3D%2211%22%2F%3E%0A%20%20%20%20%3C%2Fg%3E%0A%20%20%20%20%3Cpath%20d%3D%22M-20%20228%20Q95%20162%20215%20215%20T430%20205%20L430%20340%20L-20%20340%20Z%22%20fill%3D%22url(%23hill1)%22%2F%3E%0A%20%20%20%20%3Cpath%20d%3D%22M-20%20262%20Q130%20290%20260%20228%20T430%20245%20L430%20340%20L-20%20340%20Z%22%20fill%3D%22url(%23hill2)%22%2F%3E%0A%20%20%3C%2Fsvg%3E";
+      const CANVA_QUICK_COLORS = ['#ffffff','#f4f4f5','#d4d4d8','#27272a','#09090b','#06b6d4','#22c55e','#f59e0b','#f43f5e','#8b5cf6','#3b82f6','#e5d3b3'];
+
+      function isCanvaPolygon(shape) {
+        return shape === 'hexagon' || shape === 'diamond' || shape === 'triangle' || shape === 'heart';
+      }
+      function getCanvaMaskCss(shape, radius) {
+        if (shape === 'circle' || shape === 'pill') return 'border-radius:9999px;';
+        if (shape === 'arch') return 'border-radius:9999px 9999px 0 0;';
+        if (shape === 'rounded') return 'border-radius:' + (radius || 28) + 'px;';
+        if (shape === 'hexagon') return 'clip-path:polygon(50% 0%,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);';
+        if (shape === 'diamond') return 'clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);';
+        if (shape === 'triangle') return 'clip-path:polygon(50% 2%,98% 96%,2% 96%);';
+        if (shape === 'heart') return 'clip-path:polygon(50% 94%,15% 62%,5% 42%,6% 24%,18% 10%,34% 10%,50% 26%,66% 10%,82% 10%,94% 24%,95% 42%,85% 62%);';
+        if (radius) return 'border-radius:' + radius + 'px;';
+        return '';
+      }
+      function getCanvaBorderPx(borderSize) {
+        if (!borderSize || borderSize === 'none') return 0;
+        const n = normBorder(borderSize);
+        if (n === 'large') return 22;
+        if (n === 'medium') return 12;
+        return 5;
+      }
+      function getHeroFrameObj(profile) {
+        return {
+          customWidth: profile.heroImageWidth,
+          customHeight: profile.heroImageHeight,
+          rotation: profile.heroImageRotation,
+          opacity: profile.heroImageOpacity,
+          objectFit: profile.heroImageFit || 'cover',
+          frameShape: profile.heroImageFrameShape || 'none',
+          borderSize: profile.heroImageBorderSize,
+          borderColor: profile.heroImageBorderColor,
+        };
+      }
+      function renderCanvaImgHtml(src, alt, frame, opts) {
+        const f = frame || {};
+        const o = opts || {};
+        const shape = f.frameShape || 'none';
+        const isPolaroid = shape === 'polaroid';
+        const isPoly = isCanvaPolygon(shape);
+        const borderPx = getCanvaBorderPx(f.borderSize);
+        const bColor = f.borderColor || (isPolaroid ? '#ffffff' : '');
+        const op = Math.max(0.1, Math.min(1, ((typeof f.opacity === 'number' ? f.opacity : 100) / 100)));
+        const rot = Number(f.rotation) || 0;
+        const fit = f.objectFit || o.defaultFit || 'cover';
+        const outerRad = shape === 'none' ? '' : (shape === 'rounded' ? '24px' : ((shape === 'circle' || shape === 'pill') ? '9999px' : (shape === 'arch' ? '9999px 9999px 0 0' : '')));
+        let outerStyle = 'opacity:' + op + ';';
+        if (f.customWidth) outerStyle += 'width:' + Number(f.customWidth) + 'px;max-width:100%;';
+        if (f.customHeight) outerStyle += 'height:' + Number(f.customHeight) + 'px;';
+        if (rot) outerStyle += 'transform:rotate(' + rot + 'deg);';
+        if (isPolaroid) {
+          outerStyle += 'background:' + (bColor || '#ffffff') + ';padding:' + (borderPx || 10) + 'px ' + (borderPx || 10) + 'px ' + (borderPx ? Math.max(36, borderPx * 2.2) : 40) + 'px;box-shadow:0 12px 28px rgba(0,0,0,0.22);';
+        } else if (borderPx > 0 && !isPoly) {
+          outerStyle += 'border:' + borderPx + 'px solid ' + (bColor || '#e2e8f0') + ';';
+          if (outerRad) outerStyle += 'border-radius:' + outerRad + ';';
+        } else if (isPoly) {
+          outerStyle += 'filter:drop-shadow(0 8px 18px rgba(0,0,0,0.22))' + (borderPx > 0 && bColor ? ' drop-shadow(0 0 0 ' + bColor + ')' : '') + ';';
+        }
+        const maskCss = getCanvaMaskCss(shape, shape === 'rounded' && !isPoly ? 24 : 0);
+        const safeSrc = esc(safeUrl(src || CANVA_PLACEHOLDER_SRC, true));
+        const alignCls = f.align === 'left' ? 'mr-auto' : (f.align === 'right' ? 'ml-auto' : (f.align === 'center' || f.customWidth ? 'mx-auto' : ''));
+        const fitCls = fit === 'contain' ? 'object-contain' : 'object-cover';
+        const wrapCls = (o.className || 'w-full') + ' ' + alignCls + ' ' + (o.fallbackHeightClass || '') + ' transition-all duration-300 ease-out';
+        return '<div class="' + wrapCls + '" style="' + outerStyle + '"><div class="h-full w-full overflow-hidden" style="' + maskCss + '"><img src="' + safeSrc + '" alt="' + esc(alt || '') + '" referrerpolicy="no-referrer" class="h-full w-full ' + fitCls + ' ' + (o.imgClassName || '') + '" /></div></div>';
+      }
+
+      let activeCanvaEditor = null;
+      let canvaBgRemoverTarget = null;
+
+      function applyHeroFrameToProfile(f) {
+        state.profile.heroImageWidth = f.customWidth;
+        state.profile.heroImageHeight = f.customHeight;
+        state.profile.heroImageRotation = f.rotation;
+        state.profile.heroImageOpacity = f.opacity;
+        state.profile.heroImageFit = f.objectFit;
+        state.profile.heroImageFrameShape = f.frameShape;
+        state.profile.heroImageBorderSize = f.borderSize;
+        state.profile.heroImageBorderColor = f.borderColor;
+      }
+
+      function openCanvaPhotoEditor(cfg) {
+        if (role !== 'employee') return;
+        activeCanvaEditor = {
+          title: cfg.title || 'Edit Photo',
+          src: cfg.src || '',
+          frame: Object.assign({}, cfg.frame || {}),
+          onSave: cfg.onSave,
+          onChangeSrc: cfg.onChangeSrc || null,
+          showAlign: Boolean(cfg.showAlign),
+        };
+        renderCanvaEditorModal();
+      }
+
+      function closeCanvaPhotoEditor() {
+        activeCanvaEditor = null;
+        const el = document.getElementById('canva-editor-root');
+        if (el) el.innerHTML = '';
+      }
+
+      function renderCanvaEditorModal() {
+        let root = document.getElementById('canva-editor-root');
+        if (!root) {
+          root = document.createElement('div');
+          root.id = 'canva-editor-root';
+          document.body.appendChild(root);
+        }
+        if (!activeCanvaEditor) { root.innerHTML = ''; return; }
+        const ed = activeCanvaEditor;
+        const f = ed.frame;
+        const activeShape = f.frameShape || 'none';
+        const op = typeof f.opacity === 'number' ? f.opacity : 100;
+        const rot = Number(f.rotation) || 0;
+        const bVal = f.borderSize || 'none';
+        const bColor = f.borderColor || '#ffffff';
+        const fit = f.objectFit || 'cover';
+        const presets = [{ id: 'none', label: 'Default', shape: 'none' }].concat(CANVA_FRAME_PRESETS);
+
+        const shapeThumbs = presets.map((p) => {
+          const isSel = activeShape === p.shape && (p.shape !== 'square' || !p.borderSize || p.borderSize === 'none' || bVal === p.borderSize);
+          const mask = getCanvaMaskCss(p.shape, p.shape === 'rounded' ? 8 : 0);
+          return '<button type="button" data-ce-preset="' + esc(p.id) + '" class="ce-preset-btn flex flex-col items-center gap-1 rounded-lg border p-1.5 text-[10px] font-semibold transition-all ' +
+            (isSel ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-300') + '">' +
+            '<span class="block h-9 w-9 overflow-hidden bg-slate-100 dark:bg-zinc-800" style="' + mask + (p.borderSize && p.borderSize !== 'none' ? 'border:3px solid ' + (p.borderColor || '#fff') + ';' : '') + '">' +
+            '<img src="' + esc(CANVA_PLACEHOLDER_SRC) + '" alt="" class="h-full w-full object-cover" /></span>' +
+            '<span class="truncate max-w-full">' + esc(p.label) + '</span></button>';
+        }).join('');
+
+        const colorSwatches = CANVA_QUICK_COLORS.map((c) =>
+          '<button type="button" data-ce-color="' + c + '" title="' + c + '" class="ce-color-btn h-6 w-6 rounded-md border ' +
+          (bColor.toLowerCase() === c ? 'ring-2 ring-[var(--accent)] border-white' : 'border-slate-300 dark:border-white/20') +
+          '" style="background:' + c + ';"></button>'
+        ).join('');
+
+        root.innerHTML =
+          '<div class="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" id="ce-backdrop">' +
+          '<div class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/15 dark:bg-zinc-950">' +
+          '<div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-white/10">' +
+          '<div class="flex items-center gap-2"><span class="text-sm font-bold text-slate-900 dark:text-white">' + esc(ed.title) + '</span><span class="rounded bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-ink)]">Free · No API</span></div>' +
+          '<div class="flex items-center gap-2">' +
+          '<button type="button" id="ce-reset-btn" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-200">Reset</button>' +
+          '<button type="button" id="ce-cancel-btn" class="min-h-[34px] rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 dark:border-white/15 dark:bg-transparent dark:text-zinc-300">Cancel</button>' +
+          '<button type="button" id="ce-save-btn" class="min-h-[34px] rounded-lg bg-[var(--accent)] px-4 text-xs font-semibold text-[var(--accent-fg)] hover:brightness-110">Save photo</button>' +
+          '</div></div>' +
+          '<div class="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">' +
+          '<div class="flex flex-col items-center justify-center gap-3 border-b border-slate-200 bg-slate-100 p-6 lg:col-span-7 lg:border-b-0 lg:border-r dark:border-white/10 dark:bg-zinc-900/70" id="ce-preview-wrap">' +
+          '<div id="ce-click-border" title="Click to cycle border thickness" class="cursor-pointer flex items-center justify-center max-w-full">' +
+          renderCanvaImgHtml(ed.src || CANVA_PLACEHOLDER_SRC, ed.title, f, { defaultFit: fit, className: (f.customWidth || f.customHeight) ? 'max-w-full' : 'w-full max-w-[420px] aspect-[4/3]' }) +
+          '</div>' +
+          '<div class="flex flex-wrap items-center justify-center gap-2">' +
+          '<label class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:border-[var(--accent)] dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-100">' +
+          '<span>Replace / Upload</span><input id="ce-file-input" type="file" accept="image/*" class="sr-only" /></label>' +
+          (ed.src ? '<button type="button" id="ce-bg-btn" class="min-h-[34px] rounded-lg border border-violet-300 bg-violet-50 px-3 text-xs font-semibold text-violet-700 hover:bg-violet-100 dark:border-violet-500/40 dark:bg-violet-950/60 dark:text-violet-300">Remove BG (Free)</button>' : '') +
+          '</div>' +
+          '<p class="text-[11px] text-slate-500 dark:text-zinc-400">Tip: Click the photo border to cycle thickness · Drop an image file to replace</p>' +
+          '</div>' +
+          '<div class="space-y-4 p-5 lg:col-span-5">' +
+          '<div><p class="mb-2 text-xs font-semibold text-slate-700 dark:text-zinc-200">Frames (13 shapes)</p><div class="grid grid-cols-4 gap-1.5 sm:grid-cols-5 lg:grid-cols-4">' + shapeThumbs + '</div></div>' +
+          '<div class="grid grid-cols-2 gap-3">' +
+          '<div><p class="mb-1 text-xs font-semibold text-slate-700 dark:text-zinc-200">Border size</p><select id="ce-border-sel" class="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-900 dark:text-white">' +
+          ['none','small','medium','large'].map((v) => '<option value="' + v + '" ' + (normBorder(bVal) === v || (v === 'none' && (!bVal || bVal === 'none')) ? 'selected' : '') + '>' + v.charAt(0).toUpperCase() + v.slice(1) + '</option>').join('') +
+          '</select></div>' +
+          '<div><p class="mb-1 text-xs font-semibold text-slate-700 dark:text-zinc-200">Fit</p><select id="ce-fit-sel" class="min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-900 dark:border-white/15 dark:bg-zinc-900 dark:text-white">' +
+          '<option value="cover" ' + (fit === 'cover' ? 'selected' : '') + '>Cover</option><option value="contain" ' + (fit === 'contain' ? 'selected' : '') + '>Contain</option></select></div>' +
+          '</div>' +
+          '<div><p class="mb-1.5 text-xs font-semibold text-slate-700 dark:text-zinc-200">Border color</p><div class="flex flex-wrap items-center gap-1.5">' + colorSwatches + '<input id="ce-color-pick" type="color" value="' + esc(bColor) + '" class="h-6 w-8 cursor-pointer rounded border border-slate-300 bg-transparent p-0" /></div></div>' +
+          '<div class="grid grid-cols-2 gap-3">' +
+          '<label class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Width (px)<input id="ce-width-in" type="number" min="80" max="1000" placeholder="Auto" value="' + (f.customWidth || '') + '" class="mt-1 block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-zinc-900 dark:text-white" /></label>' +
+          '<label class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Height (px)<input id="ce-height-in" type="number" min="60" max="900" placeholder="Auto" value="' + (f.customHeight || '') + '" class="mt-1 block min-h-[36px] w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs dark:border-white/15 dark:bg-zinc-900 dark:text-white" /></label>' +
+          '</div>' +
+          '<label class="block text-xs font-semibold text-slate-700 dark:text-zinc-200">Rotate: <span id="ce-rot-lbl" class="font-mono">' + rot + '°</span><input id="ce-rot-in" type="range" min="-180" max="180" value="' + rot + '" class="mt-1 w-full accent-[var(--accent)]" /></label>' +
+          '<label class="block text-xs font-semibold text-slate-700 dark:text-zinc-200">Opacity: <span id="ce-op-lbl" class="font-mono">' + op + '%</span><input id="ce-op-in" type="range" min="15" max="100" value="' + op + '" class="mt-1 w-full accent-[var(--accent)]" /></label>' +
+          (ed.showAlign ? '<div><p class="mb-1 text-xs font-semibold text-slate-700 dark:text-zinc-200">Align</p><div class="grid grid-cols-3 gap-1.5">' + ['left','center','right'].map((a) => '<button type="button" data-ce-align="' + a + '" class="ce-align-btn min-h-[32px] rounded-lg border text-xs font-semibold capitalize ' + ((f.align || 'center') === a ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-slate-300 bg-white text-slate-600 dark:border-white/15 dark:bg-zinc-900 dark:text-zinc-300') + '">' + a + '</button>').join('') + '</div></div>' : '') +
+          '</div></div></div></div>';
+
+        const bg = document.getElementById('ce-backdrop');
+        if (bg) bg.onclick = (e) => { if (e.target === bg) closeCanvaPhotoEditor(); };
+        const cancelBtn = document.getElementById('ce-cancel-btn');
+        if (cancelBtn) cancelBtn.onclick = closeCanvaPhotoEditor;
+        const resetBtn = document.getElementById('ce-reset-btn');
+        if (resetBtn) resetBtn.onclick = () => { ed.frame = {}; renderCanvaEditorModal(); };
+        const saveBtn = document.getElementById('ce-save-btn');
+        if (saveBtn) saveBtn.onclick = async () => {
+          const cb = ed.onSave;
+          const nextFrame = Object.assign({}, ed.frame);
+          const nextSrc = ed.src;
+          closeCanvaPhotoEditor();
+          await cb(nextFrame, nextSrc);
+        };
+        const clickBorder = document.getElementById('ce-click-border');
+        if (clickBorder) clickBorder.onclick = () => {
+          const cur = f.borderSize || 'none';
+          const nxt = cur === 'none' ? 'small' : (normBorder(cur) === 'small' ? 'medium' : (normBorder(cur) === 'medium' ? 'large' : 'none'));
+          ed.frame.borderSize = nxt;
+          renderCanvaEditorModal();
+        };
+        root.querySelectorAll('.ce-preset-btn').forEach((btn) => {
+          btn.onclick = () => {
+            const pid = btn.dataset.cePreset;
+            if (pid === 'none') {
+              ed.frame.frameShape = 'none';
+              ed.frame.borderSize = 'none';
+            } else {
+              const p = CANVA_FRAME_PRESETS.find((x) => x.id === pid);
+              if (p) {
+                ed.frame.frameShape = p.shape;
+                if (p.borderSize) ed.frame.borderSize = p.borderSize;
+                if (p.borderColor) ed.frame.borderColor = p.borderColor;
+              }
+            }
+            renderCanvaEditorModal();
+          };
+        });
+        const bSel = document.getElementById('ce-border-sel');
+        if (bSel) bSel.onchange = () => { ed.frame.borderSize = bSel.value; renderCanvaEditorModal(); };
+        const fSel = document.getElementById('ce-fit-sel');
+        if (fSel) fSel.onchange = () => { ed.frame.objectFit = fSel.value; renderCanvaEditorModal(); };
+        root.querySelectorAll('.ce-color-btn').forEach((btn) => {
+          btn.onclick = () => { ed.frame.borderColor = btn.dataset.ceColor; renderCanvaEditorModal(); };
+        });
+        const cPick = document.getElementById('ce-color-pick');
+        if (cPick) cPick.oninput = () => { ed.frame.borderColor = cPick.value; renderCanvaEditorModal(); };
+        const wIn = document.getElementById('ce-width-in');
+        if (wIn) wIn.onchange = () => { ed.frame.customWidth = wIn.value ? Math.max(80, Math.min(1000, Number(wIn.value))) : undefined; renderCanvaEditorModal(); };
+        const hIn = document.getElementById('ce-height-in');
+        if (hIn) hIn.onchange = () => { ed.frame.customHeight = hIn.value ? Math.max(60, Math.min(900, Number(hIn.value))) : undefined; renderCanvaEditorModal(); };
+        const rIn = document.getElementById('ce-rot-in');
+        if (rIn) rIn.oninput = () => { ed.frame.rotation = Number(rIn.value); const l = document.getElementById('ce-rot-lbl'); if (l) l.textContent = rIn.value + '°'; const box = clickBorder && clickBorder.firstElementChild; if (box) box.style.transform = rIn.value !== '0' ? 'rotate(' + rIn.value + 'deg)' : ''; };
+        const oIn = document.getElementById('ce-op-in');
+        if (oIn) oIn.oninput = () => { ed.frame.opacity = Number(oIn.value); const l = document.getElementById('ce-op-lbl'); if (l) l.textContent = oIn.value + '%'; const box = clickBorder && clickBorder.firstElementChild; if (box) box.style.opacity = String(Number(oIn.value) / 100); };
+        root.querySelectorAll('.ce-align-btn').forEach((btn) => {
+          btn.onclick = () => { ed.frame.align = btn.dataset.ceAlign; renderCanvaEditorModal(); };
+        });
+        const fileIn = document.getElementById('ce-file-input');
+        if (fileIn) fileIn.onchange = async (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          ed.src = await compressImage(file);
+          if (ed.onChangeSrc) await ed.onChangeSrc(ed.src);
+          renderCanvaEditorModal();
+        };
+        const pWrap = document.getElementById('ce-preview-wrap');
+        if (pWrap) {
+          pWrap.ondragover = (e) => { e.preventDefault(); };
+          pWrap.ondrop = async (e) => {
+            e.preventDefault();
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+              ed.src = await compressImage(file);
+              if (ed.onChangeSrc) await ed.onChangeSrc(ed.src);
+              renderCanvaEditorModal();
+            }
+          };
+        }
+        const bgBtn = document.getElementById('ce-bg-btn');
+        if (bgBtn) bgBtn.onclick = () => { openFreeBgRemoverModal(ed.src, (newUrl) => { ed.src = newUrl; if (ed.onChangeSrc) ed.onChangeSrc(newUrl); renderCanvaEditorModal(); }); };
+      }
+
+      function openFreeBgRemoverModal(src, onApply) {
+        if (!src) return;
+        let root = document.getElementById('ce-bg-root');
+        if (!root) { root = document.createElement('div'); root.id = 'ce-bg-root'; document.body.appendChild(root); }
+        let tol = 34;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        let origData = null;
+
+        function floodRemoveCorners() {
+          if (!origData || !ctx) return;
+          const copy = new Uint8ClampedArray(origData.data);
+          const w = canvas.width, h = canvas.height;
+          const visited = new Uint8Array(w * h);
+          const seeds = [[0,0],[w-1,0],[0,h-1],[w-1,h-1]];
+          for (const [sx, sy] of seeds) {
+            const si = (sy * w + sx) * 4;
+            const sr = copy[si], sg = copy[si+1], sb = copy[si+2];
+            const stack = [[sx, sy]];
+            while (stack.length) {
+              const [x, y] = stack.pop();
+              if (x < 0 || y < 0 || x >= w || y >= h) continue;
+              const p = y * w + x;
+              if (visited[p]) continue;
+              const i = p * 4;
+              const dist = Math.hypot(copy[i]-sr, copy[i+1]-sg, copy[i+2]-sb);
+              if (dist <= tol * 2.2) {
+                visited[p] = 1;
+                copy[i+3] = 0;
+                stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+              }
+            }
+          }
+          ctx.putImageData(new ImageData(copy, w, h), 0, 0);
+        }
+
+        root.innerHTML =
+          '<div class="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">' +
+          '<div class="w-full max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-zinc-950 text-white shadow-2xl">' +
+          '<div class="flex items-center justify-between border-b border-white/10 px-5 py-3.5">' +
+          '<span class="text-sm font-bold">Free Background Remover (In-Browser)</span>' +
+          '<button type="button" id="bgr-close" class="rounded-lg border border-white/15 px-3 py-1 text-xs">Cancel</button></div>' +
+          '<div class="flex flex-col items-center gap-4 p-5">' +
+          '<div id="bgr-stage" class="flex max-h-[55vh] w-full items-center justify-center overflow-auto rounded-xl border border-white/10 p-3" style="background:repeating-conic-gradient(#3f3f46 0% 25%,#27272a 0% 50%) 50%/16px 16px;"></div>' +
+          '<div class="flex w-full flex-wrap items-center justify-between gap-3">' +
+          '<label class="flex items-center gap-2 text-xs">Tolerance: <span id="bgr-tol-lbl" class="font-mono">' + tol + '</span><input id="bgr-tol" type="range" min="5" max="90" value="' + tol + '" class="accent-violet-400" /></label>' +
+          '<div class="flex gap-2"><button type="button" id="bgr-reset" class="rounded-lg border border-white/20 px-3 py-1.5 text-xs font-semibold">Reset</button>' +
+          '<button type="button" id="bgr-apply" class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-fg)]">Apply Cutout PNG</button></div></div>' +
+          '<p class="text-[11px] text-zinc-400">Auto-removes edge background. Click any remaining color area to erase it.</p></div></div></div>';
+
+        const stage = document.getElementById('bgr-stage');
+        canvas.className = 'max-h-[48vh] max-w-full cursor-crosshair object-contain';
+        if (stage) stage.appendChild(canvas);
+        img.onload = () => {
+          const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          origData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          floodRemoveCorners();
+        };
+        img.src = src;
+        canvas.onclick = (e) => {
+          if (!ctx) return;
+          const rect = canvas.getBoundingClientRect();
+          const sx = Math.floor((e.clientX - rect.left) * (canvas.width / rect.width));
+          const sy = Math.floor((e.clientY - rect.top) * (canvas.height / rect.height));
+          const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = id.data, w = canvas.width, h = canvas.height;
+          const si = (sy * w + sx) * 4;
+          const sr = d[si], sg = d[si+1], sb = d[si+2];
+          if (d[si+3] === 0) return;
+          const visited = new Uint8Array(w * h);
+          const stack = [[sx, sy]];
+          while (stack.length) {
+            const [x, y] = stack.pop();
+            if (x < 0 || y < 0 || x >= w || y >= h) continue;
+            const p = y * w + x;
+            if (visited[p]) continue;
+            const i = p * 4;
+            if (Math.hypot(d[i]-sr, d[i+1]-sg, d[i+2]-sb) <= tol * 2.2) {
+              visited[p] = 1; d[i+3] = 0;
+              stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+            }
+          }
+          ctx.putImageData(id, 0, 0);
+        };
+        const closeFn = () => { root.innerHTML = ''; };
+        document.getElementById('bgr-close').onclick = closeFn;
+        document.getElementById('bgr-reset').onclick = () => { if (origData && ctx) ctx.putImageData(origData, 0, 0); };
+        document.getElementById('bgr-tol').oninput = (e) => { tol = Number(e.target.value); document.getElementById('bgr-tol-lbl').textContent = String(tol); floodRemoveCorners(); };
+        document.getElementById('bgr-apply').onclick = () => { const png = canvas.toDataURL('image/png'); closeFn(); onApply(png); };
+      }
+
       function renderInnerBlocksHtml(blocks, isEmp, fallbackAlt) {
         const list = Array.isArray(blocks) ? blocks : [];
         if (list.length === 0 && !isEmp) return '';
@@ -1513,7 +1870,8 @@
                   <button type="button" data-move-blk="${esc(b.id)}" data-move-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move up" class="move-block-btn inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 hover:border-[var(--accent)] disabled:opacity-35 dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-300"><i data-lucide="arrow-up" class="h-3.5 w-3.5"></i></button>
                   <button type="button" data-move-blk="${esc(b.id)}" data-move-dir="1" ${idx === list.length - 1 ? 'disabled' : ''} title="Move down" class="move-block-btn inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 hover:border-[var(--accent)] disabled:opacity-35 dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-300"><i data-lucide="arrow-down" class="h-3.5 w-3.5"></i></button>
                   ${b.type === 'image'
-                    ? `<label class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:border-[var(--accent)] dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-200"><i data-lucide="image-plus" class="h-3 w-3"></i><span>Change</span><input data-blk-img="${esc(b.id)}" type="file" accept="image/*" class="block-img-replace-input sr-only" /></label>`
+                    ? `<button type="button" data-edit-blk-frame="${esc(b.id)}" class="edit-blk-frame-btn inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-200"><i data-lucide="frame" class="h-3 w-3 text-[var(--accent-ink)]"></i><span>Edit photo</span></button>
+                       <label class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:border-[var(--accent)] dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-200"><i data-lucide="image-plus" class="h-3 w-3"></i><span>Change</span><input data-blk-img="${esc(b.id)}" type="file" accept="image/*" class="block-img-replace-input sr-only" /></label>`
                     : ''}
                   <button type="button" data-edit-blk="${esc(b.id)}" class="edit-block-btn inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-[11px] font-semibold text-slate-700 hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-200"><i data-lucide="pencil" class="h-3 w-3"></i><span>Edit</span></button>
                   <button type="button" data-del-blk="${esc(b.id)}" title="Delete" class="del-block-btn inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-500 hover:border-rose-400 hover:text-rose-600 dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
@@ -1521,7 +1879,7 @@
               : ''}
             ${b.type === 'text'
               ? `<div>${b.heading ? `<h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">${esc(b.heading)}</h3>` : ''}<p class="mt-2 whitespace-pre-line text-base leading-relaxed text-slate-700 dark:text-zinc-200">${esc(b.text || '')}</p></div>`
-              : `<figure class="clear-both space-y-3">${b.heading ? `<h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">${esc(b.heading)}</h3>` : ''}${b.imageUrl ? `<div class="transition-all duration-300 ease-out ${imgWidthCls(bSize, bLayout)}"><div class="overflow-hidden rounded-xl bg-white transition-all duration-300 ease-out dark:bg-zinc-950 ${imgBorderPadCls(bBorder)}"><img src="${esc(safeUrl(b.imageUrl, true))}" alt="${esc(b.caption || b.heading || fallbackAlt)}" class="w-full rounded-lg bg-white object-contain transition-all duration-300 ease-out ${imgMaxHCls(bSize, bLayout)}" /></div></div>` : ''}${b.caption ? `<figcaption class="text-sm text-slate-600 dark:text-zinc-300 ${bLayout === 'single' ? 'text-center' : ''}">${esc(b.caption)}</figcaption>` : ''}</figure>`}
+              : `<figure class="clear-both space-y-3">${b.heading ? `<h3 class="font-display text-lg font-bold text-slate-900 dark:text-white">${esc(b.heading)}</h3>` : ''}${b.imageUrl ? `<div class="transition-all duration-300 ease-out ${(b.customWidth || b.align) ? '' : imgWidthCls(bSize, bLayout)}">${renderCanvaImgHtml(b.imageUrl, b.caption || b.heading || fallbackAlt, { customWidth: b.customWidth, customHeight: b.customHeight, rotation: b.rotation, opacity: b.opacity, objectFit: b.objectFit, align: b.align, frameShape: b.frameShape, borderSize: b.borderSize, borderColor: b.borderColor }, { defaultFit: 'contain', fallbackHeightClass: imgMaxHCls(bSize, bLayout) })}</div>` : ''}${b.caption ? `<figcaption class="text-sm text-slate-600 dark:text-zinc-300 ${bLayout === 'single' ? 'text-center' : ''}">${esc(b.caption)}</figcaption>` : ''}</figure>`}
           </div>`;
         }).join('');
         const toolbarHtml = isEmp
@@ -1712,18 +2070,20 @@
                       </button>
                     </div>`
                   : ''}
-                <div class="shrink-0 pt-4">
-                  <div class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-zinc-900/80">
-                    <button id="side-theme-light" type="button" aria-pressed="${isLight ? 'true' : 'false'}" class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all ${isLight ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'}">
-                      <i data-lucide="sun" class="h-3.5 w-3.5 text-amber-500"></i>
-                      <span>Light</span>
-                    </button>
-                    <button id="side-theme-dark" type="button" aria-pressed="${!isLight ? 'true' : 'false'}" class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all ${!isLight ? 'border border-[var(--accent-border)] bg-zinc-950 text-[var(--accent)] shadow-sm' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'}">
-                      <i data-lucide="moon" class="h-3.5 w-3.5"></i>
-                      <span>Dark</span>
-                    </button>
-                  </div>
-                </div>
+                ${isEmp
+                  ? `<div class="shrink-0 pt-4">
+                      <div class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-zinc-900/80">
+                        <button id="side-theme-light" type="button" aria-pressed="${isLight ? 'true' : 'false'}" class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all ${isLight ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'}">
+                          <i data-lucide="sun" class="h-3.5 w-3.5 text-amber-500"></i>
+                          <span>Light</span>
+                        </button>
+                        <button id="side-theme-dark" type="button" aria-pressed="${!isLight ? 'true' : 'false'}" class="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition-all ${!isLight ? 'border border-[var(--accent-border)] bg-zinc-950 text-[var(--accent)] shadow-sm' : 'text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white'}">
+                          <i data-lucide="moon" class="h-3.5 w-3.5"></i>
+                          <span>Dark</span>
+                        </button>
+                      </div>
+                    </div>`
+                  : ''}
               </div>
             </aside>
 
@@ -1904,16 +2264,17 @@
                               </div>
                               ${activeTargetTab.imageSrc
                                 ? `<div class="relative lg:col-span-5">
-                                    <div class="aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-white/15 dark:bg-zinc-900">
-                                      <img src="${esc(safeUrl(activeTargetTab.imageSrc, true))}" alt="${esc(activeTargetTab.heading || activeTargetTab.label)}" class="h-full w-full object-cover" />
-                                    </div>
+                                    ${renderCanvaImgHtml(activeTargetTab.imageSrc, activeTargetTab.heading || activeTargetTab.label, activeTargetTab.coverFrame, { defaultFit: 'cover', className: (activeTargetTab.coverFrame && (activeTargetTab.coverFrame.customWidth || activeTargetTab.coverFrame.customHeight)) ? 'max-w-full mx-auto' : 'aspect-[4/3] w-full' })}
                                     ${isEmp
-                                      ? `<div class="absolute top-3 right-3 flex items-center gap-1.5">
-                                          <label class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/20 dark:bg-zinc-950/85 dark:text-white">
-                                            <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Change image</span>
+                                      ? `<div class="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1.5">
+                                          <button id="edit-ctab-cover-frame-btn" type="button" class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/20 dark:bg-zinc-950/90 dark:text-white">
+                                            <i data-lucide="frame" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i><span>Edit photo</span>
+                                          </button>
+                                          <label class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/20 dark:bg-zinc-950/90 dark:text-white">
+                                            <i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Upload</span>
                                             <input id="ctab-img-upload" type="file" accept="image/*" class="sr-only" />
                                           </label>
-                                          <button id="rem-ctab-cover-btn" type="button" title="Remove cover image" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur-md hover:text-rose-600 dark:border-white/20 dark:bg-zinc-950/85 dark:text-zinc-300 dark:hover:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
+                                          <button id="rem-ctab-cover-btn" type="button" title="Remove cover image" class="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-600 shadow-sm backdrop-blur-md hover:text-rose-600 dark:border-white/20 dark:bg-zinc-950/90 dark:text-zinc-300 dark:hover:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
                                         </div>`
                                       : ''}
                                   </div>`
@@ -1975,13 +2336,11 @@
                                       const spanCls = gLayout === 'single' || gLayout === 'long' ? 'col-span-full ' + imgWidthCls(gSize, gLayout) : (gSize === 'large' ? 'sm:col-span-2' : 'col-span-1');
                                       const outerCls = nBorder === 'large' ? 'border-4 border-slate-400/90 bg-white shadow-md dark:border-white/40 dark:bg-zinc-900/95 dark:shadow-none' : (nBorder === 'medium' ? 'border-2 border-slate-300 bg-white shadow-sm dark:border-white/30 dark:bg-zinc-900/90 dark:shadow-none' : 'border border-slate-200 bg-white shadow-xs dark:border-white/15 dark:bg-zinc-900/75 dark:shadow-none');
                                       const padCls = nBorder === 'large' ? 'p-9 sm:p-12' : (nBorder === 'medium' ? 'p-5 sm:p-6' : 'p-2');
-                                      return `<figure class="relative overflow-hidden rounded-xl transition-all duration-300 ease-out ${spanCls} ${outerCls}">
-                                        <div class="w-full overflow-hidden bg-slate-100 transition-all duration-300 ease-out dark:bg-zinc-900 ${padCls}">
-                                          <img src="${esc(safeUrl(pic.url, true))}" alt="${esc(pic.caption || activeTargetTab.label)}" class="w-full rounded-lg object-contain bg-white transition-all duration-300 ease-out ${imgMaxHCls(gSize, gLayout)}" />
-                                        </div>
+                                      return `<figure class="relative overflow-hidden rounded-xl transition-all duration-300 ease-out ${(pic.customWidth || pic.align) ? 'col-span-full' : spanCls}">
+                                        ${renderCanvaImgHtml(pic.url, pic.caption || activeTargetTab.label, { customWidth: pic.customWidth, customHeight: pic.customHeight, rotation: pic.rotation, opacity: pic.opacity, objectFit: pic.objectFit, align: pic.align, frameShape: pic.frameShape, borderSize: pic.borderSize, borderColor: pic.borderColor }, { defaultFit: 'contain', fallbackHeightClass: imgMaxHCls(gSize, gLayout) })}
                                         ${isEmp
                                           ? `<div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                                              <button data-edit-gal="${esc(pic.id)}" type="button" title="Edit border, size & layout" class="edit-ctab-gal-btn inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/20 dark:bg-zinc-950/90 dark:text-zinc-200"><i data-lucide="pencil" class="h-3.5 w-3.5"></i><span>Edit</span></button>
+                                              <button data-edit-gal="${esc(pic.id)}" type="button" title="Edit frame, border, size & layout" class="edit-ctab-gal-frame-btn inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/20 dark:bg-zinc-950/90 dark:text-zinc-200"><i data-lucide="frame" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i><span>Edit photo</span></button>
                                               <button data-del-gal="${esc(pic.id)}" type="button" class="del-ctab-gal-btn inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white/95 text-slate-600 shadow-xs backdrop-blur-md hover:text-rose-600 dark:border-white/20 dark:bg-zinc-950/90 dark:text-zinc-300 dark:hover:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i></button>
                                             </div>`
                                           : ''}
@@ -2008,7 +2367,7 @@
                                         ${activeParentSubTabs.map((sub) => `<article class="group flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 transition-all hover:border-[var(--accent)] dark:border-white/10 dark:bg-zinc-900/60">
                                           ${sub.imageSrc
                                             ? `<button type="button" data-open-parent-tab="${esc(activePageTab.id)}" data-open-sub-tab="${esc(sub.id)}" class="open-subtab-btn block aspect-[16/9] w-full overflow-hidden border-b border-slate-200 bg-slate-100 text-left dark:border-white/10 dark:bg-zinc-900">
-                                                <img src="${esc(safeUrl(sub.imageSrc, true))}" alt="${esc(sub.heading || sub.label)}" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                                                ${renderCanvaImgHtml(sub.imageSrc, sub.heading || sub.label, sub.coverFrame, { defaultFit: 'cover', className: 'h-full w-full', imgClassName: 'transition-transform duration-300 group-hover:scale-[1.02]' })}
                                               </button>`
                                             : ''}
                                           <div class="flex flex-1 flex-col justify-between p-4">
@@ -2106,19 +2465,24 @@
                         </div>`}
                   </div>
                   <div class="lg:col-span-6">
-                    <div id="hero-media-frame" class="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-zinc-950/75 dark:shadow-none lg:h-full">
+                    <div id="hero-media-frame" class="relative w-full">
                       ${state.profile.heroImage
-                        ? `<img id="hero-portrait-img" src="${esc(safeUrl(state.profile.heroImage, true))}" alt="${esc(state.profile.name)}" class="h-full w-full object-cover" />`
-                        : `<div class="flex h-full w-full flex-col items-center justify-center bg-slate-50/80 p-8 text-center dark:bg-zinc-950/60">
+                        ? renderCanvaImgHtml(state.profile.heroImage, state.profile.name, getHeroFrameObj(state.profile), { defaultFit: 'cover', className: (state.profile.heroImageWidth || state.profile.heroImageHeight) ? 'max-w-full mx-auto' : 'aspect-[4/3] w-full lg:h-full rounded-2xl overflow-hidden border border-slate-200 bg-white/90 shadow-sm dark:border-white/15 dark:bg-zinc-950/75 dark:shadow-none' })
+                        : `<div class="flex aspect-[4/3] w-full flex-col items-center justify-center rounded-2xl border border-slate-200 bg-slate-50/80 p-8 text-center dark:border-white/15 dark:bg-zinc-950/60">
                             <i data-lucide="code-2" class="h-10 w-10 text-[var(--accent-ink)]"></i>
                             <p class="mt-3 font-display text-lg font-semibold text-slate-900 dark:text-white">${esc(state.profile.name)}</p>
                             <p class="text-sm text-slate-500 dark:text-zinc-400">${esc(state.profile.role)}</p>
                           </div>`}
                       ${isEmp
-                        ? `<label title="Change hero image" class="absolute top-3 right-3 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/85 dark:text-zinc-100">
-                            <i data-lucide="pencil" class="h-3.5 w-3.5"></i> Edit image
-                            <input id="hero-img-upload" type="file" accept="image/*" class="sr-only" />
-                          </label>`
+                        ? `<div class="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1.5">
+                            <button id="edit-hero-frame-btn" type="button" title="Edit hero photo with Canva frames, border, size & BG remover" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-zinc-100">
+                              <i data-lucide="frame" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i> Edit photo
+                            </button>
+                            <label title="Upload hero image" class="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-zinc-100">
+                              <i data-lucide="pencil" class="h-3.5 w-3.5"></i> Upload
+                              <input id="hero-img-upload" type="file" accept="image/*" class="sr-only" />
+                            </label>
+                          </div>`
                         : ''}
                     </div>
                   </div>
@@ -2302,12 +2666,15 @@
                         </button>
                         ${isEmp
                           ? `<div class="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1.5">
-                              <label title="Change highlight image" class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/85 dark:text-zinc-100">
-                                <i data-lucide="pencil" class="h-3.5 w-3.5"></i> Edit image
+                              <button data-edit-proj-frame="${esc(p.id)}" type="button" title="Edit photo with Canva frames, border, size & BG remover" class="edit-proj-frame-btn inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-zinc-100">
+                                <i data-lucide="frame" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i> Edit photo
+                              </button>
+                              <label title="Change highlight image" class="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-zinc-100">
+                                <i data-lucide="pencil" class="h-3.5 w-3.5"></i> Upload
                                 <input data-proj-img="${esc(p.id)}" type="file" accept="image/*" class="proj-img-upload sr-only" />
                               </label>
                               ${p.imageSrc || p.diagramType
-                                ? `<button data-rm-proj-img="${esc(p.id)}" type="button" title="Remove image" class="rm-proj-img-btn inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-rose-600 shadow-sm backdrop-blur-md hover:border-rose-400 hover:bg-rose-50 dark:border-white/15 dark:bg-zinc-950/85 dark:text-rose-400 dark:hover:bg-rose-950/80"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remove</button>`
+                                ? `<button data-rm-proj-img="${esc(p.id)}" type="button" title="Remove image" class="rm-proj-img-btn inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-xs font-semibold text-rose-600 shadow-sm backdrop-blur-md hover:border-rose-400 hover:bg-rose-50 dark:border-white/15 dark:bg-zinc-950/90 dark:text-rose-400 dark:hover:bg-rose-950/80"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remove</button>`
                                 : ''}
                             </div>`
                           : ''}
@@ -2491,7 +2858,7 @@
                           ${customTabsList.map((t) => `<article class="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white/95 text-left shadow-sm transition-all hover:border-[var(--accent)] dark:border-white/10 dark:bg-zinc-950/80 dark:shadow-none">
                             ${t.imageSrc
                               ? `<button type="button" data-open-tab="${esc(t.id)}" class="open-tab-page-btn block aspect-[16/9] w-full overflow-hidden border-b border-slate-200 bg-slate-100 text-left dark:border-white/10 dark:bg-zinc-900">
-                                  <img src="${esc(safeUrl(t.imageSrc, true))}" alt="${esc(t.heading || t.label)}" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                                  ${renderCanvaImgHtml(t.imageSrc, t.heading || t.label, t.coverFrame, { defaultFit: 'cover', className: 'h-full w-full', imgClassName: 'transition-transform duration-300 group-hover:scale-[1.02]' })}
                                 </button>`
                               : ''}
                             <div class="flex flex-1 flex-col justify-between p-6">
@@ -2529,11 +2896,11 @@
                 <div class="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p class="font-mono text-xs font-semibold tracking-wider text-[var(--accent-ink)] uppercase">Shared Resources</p>
-                    <h2 class="mt-2 font-display text-3xl font-bold text-slate-900 dark:text-white">Resume, Files &amp; Media</h2>
+                    <h2 class="mt-2 font-display text-3xl font-bold text-slate-900 dark:text-white">Resume &amp; Files</h2>
                     <p class="mt-2 max-w-xl text-sm text-slate-600 dark:text-zinc-300">
                       ${isEmp
-                        ? 'Add, change, or remove downloadable files and pictures for employers.'
-                        : 'Download my latest CV/resume and view shared portfolio documents or media.'}
+                        ? 'Add, change, or remove downloadable files for employers.'
+                        : 'Download my latest CV/resume and view shared portfolio documents.'}
                     </p>
                   </div>
                   ${isEmp
@@ -3475,6 +3842,27 @@
             }
           };
         }
+        document.querySelectorAll('.edit-blk-frame-btn').forEach((btn) => {
+          btn.onclick = () => {
+            const blocks = getActiveBlocksContainer();
+            const blk = blocks ? blocks.find((item) => item.id === btn.dataset.editBlkFrame) : null;
+            if (!blk) return;
+            openCanvaPhotoEditor({
+              title: 'Edit Image Block Photo',
+              src: blk.imageUrl || '',
+              frame: { customWidth: blk.customWidth, customHeight: blk.customHeight, rotation: blk.rotation, opacity: blk.opacity, objectFit: blk.objectFit, align: blk.align, frameShape: blk.frameShape, borderSize: blk.borderSize, borderColor: blk.borderColor },
+              showAlign: true,
+              onSave: async (nextFrame, nextSrc) => {
+                const prevTab = structuredClone(state.customTabs);
+                Object.assign(blk, nextFrame);
+                if (nextSrc) blk.imageUrl = nextSrc;
+                const saved = await saveState('Save Image Block Photo?', 'Save updated photo frame and styling to your Google Sheet?');
+                if (!saved) state.customTabs = prevTab;
+                renderSite();
+              },
+            });
+          };
+        });
         document.querySelectorAll('.edit-block-btn').forEach((btn) => {
           btn.onclick = () => {
             const blocks = getActiveBlocksContainer();
@@ -3633,35 +4021,81 @@
             }
           };
         }
-        document.querySelectorAll('.edit-pic-card-btn').forEach((btn) => {
+        const editHeroFrameBtn = document.getElementById('edit-hero-frame-btn');
+        if (editHeroFrameBtn) {
+          editHeroFrameBtn.onclick = () => {
+            openCanvaPhotoEditor({
+              title: 'Edit Hero Photo',
+              src: state.profile.heroImage,
+              frame: getHeroFrameObj(state.profile),
+              onSave: async (nextFrame, nextSrc) => {
+                const prev = structuredClone(state.profile);
+                if (nextSrc !== undefined) state.profile.heroImage = nextSrc;
+                applyHeroFrameToProfile(nextFrame);
+                const ok = await saveState('Save Hero Photo?', 'Save your updated hero frame, size, border, or photo to your Google Sheet?');
+                if (!ok) state.profile = prev;
+                renderSite();
+              },
+            });
+          };
+        }
+        document.querySelectorAll('.edit-proj-frame-btn').forEach((btn) => {
           btn.onclick = () => {
-            editingPicId = btn.dataset.editPicId || null;
-            renderSite();
+            const p = state.projects.find((x) => x.id === btn.dataset.editProjFrame);
+            if (!p) return;
+            openCanvaPhotoEditor({
+              title: 'Edit Photo — ' + p.title,
+              src: p.imageSrc,
+              frame: p.imageFrame || {},
+              showAlign: true,
+              onSave: async (nextFrame, nextSrc) => {
+                const prev = structuredClone(state.projects);
+                state.projects = state.projects.map((item) => item.id === p.id ? { ...item, imageSrc: nextSrc || item.imageSrc, diagramType: nextSrc ? undefined : item.diagramType, imageFrame: nextFrame } : item);
+                const ok = await saveState('Save Project Photo?', 'Save updated photo frame and styling to your Google Sheet?');
+                if (!ok) state.projects = prev;
+                renderSite();
+              },
+            });
           };
         });
-        document.querySelectorAll('.pic-edit-done-btn').forEach((btn) => {
+        const editCtabCoverBtn = document.getElementById('edit-ctab-cover-frame-btn');
+        if (editCtabCoverBtn && activeTargetTab) {
+          editCtabCoverBtn.onclick = () => {
+            openCanvaPhotoEditor({
+              title: 'Edit Cover Photo — ' + (activeTargetTab.heading || activeTargetTab.label),
+              src: activeTargetTab.imageSrc,
+              frame: activeTargetTab.coverFrame || {},
+              showAlign: true,
+              onSave: async (nextFrame, nextSrc) => {
+                const prevImg = activeTargetTab.imageSrc;
+                const prevFrame = activeTargetTab.coverFrame;
+                if (nextSrc) activeTargetTab.imageSrc = nextSrc;
+                activeTargetTab.coverFrame = nextFrame;
+                const ok = await saveState('Save Cover Photo?', 'Save updated cover photo frame and styling to your Google Sheet?');
+                if (!ok) { activeTargetTab.imageSrc = prevImg; activeTargetTab.coverFrame = prevFrame; }
+                renderSite();
+              },
+            });
+          };
+        }
+        document.querySelectorAll('.edit-ctab-gal-frame-btn').forEach((btn) => {
           btn.onclick = () => {
-            editingPicId = null;
-            renderSite();
-          };
-        });
-        document.querySelectorAll('.pic-edit-border-click').forEach((el) => {
-          const cycle = () => {
-            picBorder = nextBorderStep(picBorder);
-            try { localStorage.setItem('portfolio_gallery_border', picBorder); } catch {}
-            renderSite();
-          };
-          el.onclick = cycle;
-          el.onkeydown = (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(); }
-          };
-        });
-        document.querySelectorAll('.pic-edit-layout-toggle').forEach((btn) => {
-          btn.onclick = () => {
-            picLayout = picLayout === 'single' ? 'long' : 'single';
-            animLayoutTargets.pic = true;
-            try { localStorage.setItem('portfolio_gallery_layout', picLayout); } catch {}
-            renderSite();
+            if (!activeTargetTab || !Array.isArray(activeTargetTab.gallery)) return;
+            const pic = activeTargetTab.gallery.find((p) => p.id === btn.dataset.editGal);
+            if (!pic) return;
+            openCanvaPhotoEditor({
+              title: 'Edit Gallery Photo',
+              src: pic.url,
+              frame: { customWidth: pic.customWidth, customHeight: pic.customHeight, rotation: pic.rotation, opacity: pic.opacity, objectFit: pic.objectFit, align: pic.align, frameShape: pic.frameShape, borderSize: pic.borderSize, borderColor: pic.borderColor },
+              showAlign: true,
+              onSave: async (nextFrame, nextSrc) => {
+                const prevGal = structuredClone(activeTargetTab.gallery);
+                activeTargetTab.gallery = activeTargetTab.gallery.map((g) => g.id === pic.id ? { ...g, url: nextSrc || g.url, ...nextFrame } : g);
+                const ok = await saveState('Save Gallery Photo?', 'Save updated gallery photo frame and styling to your Google Sheet?');
+                if (!ok) activeTargetTab.gallery = prevGal;
+                renderSite();
+              },
+            });
           };
         });
         document.querySelectorAll('.edit-ctab-gal-btn').forEach((btn) => {
@@ -3854,41 +4288,6 @@
             } catch (err) {
               state.files = prevFiles;
               await showNoticeModal('Upload Error', err && err.message ? err.message : 'Could not upload file.');
-            }
-          };
-        }
-
-        const filesAddPicIn = document.getElementById('files-add-pic-input');
-        if (filesAddPicIn) {
-          filesAddPicIn.onchange = async (e) => {
-            const file = e.target.files[0];
-            e.target.value = '';
-            if (!file) return;
-            const authPayload = await ensureAssetAuthAndSheet();
-            if (!authPayload) return;
-            const ok = await confirmSheetModal({
-              title: 'Add Picture to Google Sheet?',
-              description: 'Add "' + file.name + '" to the Assets tab in your Google Sheet?',
-              confirmLabel: 'Add Picture',
-            });
-            if (!ok) return;
-            const prevPics = structuredClone(state.pictures);
-            try {
-              const dataUrl = await compressImage(file);
-              state.pictures.unshift({
-                id: 'pic-' + Date.now(),
-                title: file.name.replace(/\.[^.]+$/, '') || file.name,
-                originalName: file.name,
-                mimeType: 'image/jpeg',
-                sizeBytes: dataUrl.length,
-                createdAt: new Date().toISOString(),
-                dataUrl,
-              });
-              await writeAssetsViaScript(scriptUrl, authPayload);
-              renderSite();
-            } catch (err) {
-              state.pictures = prevPics;
-              await showNoticeModal('Upload Error', err && err.message ? err.message : 'Could not add picture.');
             }
           };
         }
@@ -4273,19 +4672,22 @@
                 </div>
                 <div class="relative mt-4">
                   ${p.imageSrc
-                    ? `<img src="${esc(safeUrl(p.imageSrc, true))}" class="aspect-[16/9] w-full rounded-xl border border-slate-200 object-cover dark:border-white/10" />`
+                    ? `<div class="flex min-h-[200px] items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2 dark:bg-zinc-900">${renderCanvaImgHtml(p.imageSrc, p.title, p.imageFrame, { defaultFit: 'cover', className: (p.imageFrame && (p.imageFrame.customWidth || p.imageFrame.customHeight)) ? 'max-w-full mx-auto' : 'aspect-[16/9] w-full' })}</div>`
                     : `<div class="flex aspect-[16/9] w-full flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-center dark:border-white/10 dark:bg-zinc-900/90">
                         <i data-lucide="folder-git-2" class="h-8 w-8 text-[var(--accent-ink)]"></i>
                         <p class="mt-2 font-display text-base font-semibold">${esc(p.title)}</p>
                       </div>`}
                   ${isEmp
-                    ? `<div class="absolute top-3 right-3 flex items-center gap-1.5">
-                        <label class="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] dark:border-white/15 dark:bg-zinc-950/85 dark:text-white">
-                          <i data-lucide="image-plus" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i><span>Change image</span>
+                    ? `<div class="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1.5">
+                        <button id="modal-proj-edit-frame-btn" type="button" class="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] hover:text-[var(--accent-ink)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-white">
+                          <i data-lucide="frame" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i><span>Edit photo</span>
+                        </button>
+                        <label class="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md hover:border-[var(--accent)] dark:border-white/15 dark:bg-zinc-950/90 dark:text-white">
+                          <i data-lucide="image-plus" class="h-3.5 w-3.5 text-[var(--accent-ink)]"></i><span>Upload</span>
                           <input id="modal-proj-img-upload" type="file" accept="image/*" class="sr-only" />
                         </label>
                         ${p.imageSrc || p.diagramType
-                          ? `<button id="modal-proj-rm-img-btn" type="button" class="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white/90 px-2.5 text-xs font-semibold text-rose-600 shadow-sm backdrop-blur-md hover:border-rose-400 dark:border-white/15 dark:bg-zinc-950/85 dark:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remove</button>`
+                          ? `<button id="modal-proj-rm-img-btn" type="button" class="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 text-xs font-semibold text-rose-600 shadow-sm backdrop-blur-md hover:border-rose-400 dark:border-white/15 dark:bg-zinc-950/90 dark:text-rose-400"><i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Remove</button>`
                           : ''}
                       </div>`
                     : ''}
@@ -4411,12 +4813,35 @@
               }
             };
           }
+          const modalEditFrameBtn = document.getElementById('modal-proj-edit-frame-btn');
+          if (modalEditFrameBtn) {
+            modalEditFrameBtn.onclick = () => {
+              openCanvaPhotoEditor({
+                title: 'Edit Photo — ' + p.title,
+                src: p.imageSrc || '',
+                frame: p.imageFrame || {},
+                showAlign: true,
+                onSave: async (nextFrame, nextSrc) => {
+                  const prev = structuredClone(state.projects);
+                  state.projects = state.projects.map((item) =>
+                    item.id === p.id
+                      ? { ...item, imageSrc: nextSrc || item.imageSrc, diagramType: nextSrc ? undefined : item.diagramType, imageFrame: nextFrame }
+                      : item,
+                  );
+                  const saved = await saveState('Save Project Photo?', 'Save updated photo frame and styling to your Google Sheet?');
+                  if (!saved) state.projects = prev;
+                  renderModals();
+                  renderSite();
+                },
+              });
+            };
+          }
           const modalRmImgBtn = document.getElementById('modal-proj-rm-img-btn');
           if (modalRmImgBtn) {
             modalRmImgBtn.onclick = async () => {
               const prev = structuredClone(state.projects);
               state.projects = state.projects.map((item) =>
-                item.id === p.id ? { ...item, imageSrc: '', diagramType: undefined } : item,
+                item.id === p.id ? { ...item, imageSrc: '', diagramType: undefined, imageFrame: undefined } : item,
               );
               const saved = await saveState('Remove Image in Google Sheet?', 'Remove the picture from this highlight inside your Google Spreadsheet?');
               if (saved) {
